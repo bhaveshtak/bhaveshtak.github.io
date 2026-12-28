@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Portfolio Builder | Firebase Multi-User Resume App</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --danger: #dc2626;
+      --success: #059669;
+      --badge-bg: #e0f2fe;
+      --badge-text: #0369a1;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    body.dark {
+      --bg: #070d19;
+      --surface: #0f172a;
+      --surface-alt: #131c31;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --badge-bg: rgba(56, 189, 248, 0.14);
+      --badge-text: #7dd3fc;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .navbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand span { color: var(--accent); }
+    .nav-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .container { max-width: 1020px; margin: 0 auto; padding: 24px 18px 60px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+    body.dark .btn-primary { color: #070d19; }
+    .btn-danger { color: var(--danger); border-color: rgba(220,38,38,0.3); }
+    .btn-danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    /* Auth Screen */
+    .auth-wrapper { max-width: 440px; margin: 40px auto; }
+    .auth-tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    .auth-tab {
+      flex: 1;
+      padding: 10px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .auth-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
+    .form-group input, .form-group textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    .form-group input:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .badge {
+      display: inline-block;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      margin: 0 6px 6px 0;
+    }
+    .project-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--surface-alt);
+      margin-bottom: 12px;
+    }
+    .project-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .notice {
+      background: rgba(2, 132, 199, 0.1);
+      border: 1px solid rgba(2, 132, 199, 0.25);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+    }
+    .hidden { display: none !important; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .navbar, .no-print, .toast { display: none !important; }
+      .container { max-width: 100%; padding: 0; }
+      .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar no-print">
+    <div class="nav-inner">
+      <a href="#" class="brand" onclick="location.href=location.pathname; return false;">Cloud<span>Portfolio</span></a>
+      <div class="nav-actions">
+        <button class="btn btn-sm" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
+        <button class="btn btn-sm hidden" id="viewResumeBtn" onclick="showTab('preview')">👁️ View Resume</button>
+        <button class="btn btn-sm hidden" id="editDashBtn" onclick="showTab('dashboard')">✏️ Edit Profile</button>
+        <button class="btn btn-sm btn-primary hidden" id="printBtn" onclick="window.print()">🖨️ Print / PDF</button>
+        <button class="btn btn-sm btn-danger hidden" id="logoutBtn" onclick="logoutUser()">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Auth Section -->
+    <section id="authSection" class="card auth-wrapper">
+      <h2 style="margin-bottom: 6px;">Build Your Cloud Resume</h2>
+      <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 16px;">
+        Sign up or login to create, manage, and share your live portfolio.
+      </p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" onclick="switchAuthMode('login')">Login</button>
+        <button class="auth-tab" id="tabSignup" onclick="switchAuthMode('signup')">Sign Up</button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuth(event)">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="authEmail" placeholder="you@example.com" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="authPassword" placeholder="Min 6 characters" minlength="6" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;" id="authSubmitBtn">Login</button>
+      </form>
+      <p id="authError" style="color: var(--danger); font-size: 0.85rem; margin-top: 10px;"></p>
+    </section>
+
+    <!-- Dashboard (Edit Profile) -->
+    <section id="dashboardSection" class="hidden">
+      <div class="notice">
+        <strong>Shareable Public Link:</strong>
+        <span id="shareUrlText" style="word-break: break-all;"></span>
+        <button class="btn btn-sm" style="margin-left:8px;" onclick="copyShareLink()">Copy Link</button>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom: 14px;">Profile Details</h2>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input type="text" id="pName" placeholder="e.g. Bhavesh Tak" />
+          </div>
+          <div class="form-group">
+            <label>Tagline / Role</label>
+            <input type="text" id="pTagline" placeholder="e.g. Aspiring Cloud & DevOps Engineer" />
+          </div>
+          <div class="form-group">
+            <label>College / Organization</label>
+            <input type="text" id="pCollege" placeholder="e.g. PIET, Jaipur (1st Year)" />
+          </div>
+          <div class="form-group">
+            <label>Skills (comma separated)</label>
+            <input type="text" id="pSkills" placeholder="AWS, Linux, Git, Docker" />
+          </div>
+          <div class="form-group">
+            <label>GitHub URL</label>
+            <input type="url" id="pGithub" placeholder="https://github.com/username" />
+          </div>
+          <div class="form-group">
+            <label>LinkedIn URL</label>
+            <input type="url" id="pLinkedin" placeholder="https://linkedin.com/in/username" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Resume Summary / Bio</label>
+          <textarea id="pSummary" rows="3" placeholder="Write a short summary about yourself..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Achievements (one per line)</label>
+          <textarea id="pAchievements" rows="3" placeholder="Built FinTrack and Cloud Box&#10;Completed AWS Cloud Foundations"></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+          <h2>Projects</h2>
+          <button class="btn btn-sm btn-primary" onclick="addProjectRow()">+ Add Project</button>
+        </div>
+        <div id="projectsEditor"></div>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="btn" onclick="showTab('preview')">Preview Resume</button>
+        <button class="btn btn-primary" onclick="saveProfile()" id="saveBtn">💾 Save to Cloud</button>
+      </div>
+    </section>
+
+    <!-- Public / Preview Resume View -->
+    <section id="previewSection" class="hidden">
+      <div class="card">
+        <h1 id="vName" style="font-size:2rem; font-weight:800;">Your Name</h1>
+        <div id="vTagline" style="color:var(--accent); font-weight:700; font-size:1.05rem; margin-top:4px;"></div>
+        <div id="vCollege" style="color:var(--muted); font-size:0.92rem; margin-top:4px;"></div>
+        <p id="vSummary" style="margin-top:14px; font-size:0.96rem;"></p>
+        <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+          <a id="vGithub" class="btn btn-primary hidden" target="_blank" rel="noopener">GitHub</a>
+          <a id="vLinkedin" class="btn hidden" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom:12px;">Technical Skills</h2>
+        <div id="vSkills"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom:12px;">Projects</h2>
+        <div id="vProjects"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-bottom:12px;">Achievements</h2>
+        <ul id="vAchievements" style="padding-left:20px;"></ul>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // =========================================================
+    // STEP 1: Yahan apna Firebase Config paste karein
+    // =========================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDQhKwio8yuKf1wMJXUUyRfngoZ1gELAU0",
+      authDomain: "cloud-portfolio-builder.firebaseapp.com",
+      projectId: "cloud-portfolio-builder",
+      storageBucket: "cloud-portfolio-builder.firebasestorage.app",
+      messagingSenderId: "648626504258",
+      appId: "1:648626504258:web:f8c11f0673600dc4f1a3db"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let authMode = "login";
+    let currentUser = null;
+    let projectsList = [];
+
+    // Check if URL has ?uid=... for public resume view
+    const params = new URLSearchParams(window.location.search);
+    const publicUid = params.get("uid");
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2500);
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("dark");
+      const isDark = document.body.classList.contains("dark");
+      localStorage.setItem("theme", isDark ? "dark" : "light");
+      document.getElementById("themeBtn").textContent = isDark ? "☀️ Light" : "🌙 Dark";
+    }
+    if (localStorage.getItem("theme") === "dark") {
+      document.body.classList.add("dark");
+      document.getElementById("themeBtn").textContent = "☀️ Light";
+    }
+
+    function switchAuthMode(mode) {
+      authMode = mode;
+      document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+      document.getElementById("tabSignup").classList.toggle("active", mode === "signup");
+      document.getElementById("authSubmitBtn").textContent = mode === "login" ? "Login" : "Create Account";
+      document.getElementById("authError").textContent = "";
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const errEl = document.getElementById("authError");
+      errEl.textContent = "";
+      try {
+        if (authMode === "signup") {
+          await auth.createUserWithEmailAndPassword(email, password);
+          showToast("Account created!");
+        } else {
+          await auth.signInWithEmailAndPassword(email, password);
+          showToast("Logged in!");
+        }
+      } catch (err) {
+        errEl.textContent = err.message;
+      }
+    }
+
+    function logoutUser() {
+      auth.signOut().then(() => {
+        showToast("Logged out");
+      });
+    }
+
+    function showTab(tab) {
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("dashboardSection").classList.toggle("hidden", tab !== "dashboard");
+      document.getElementById("previewSection").classList.toggle("hidden", tab !== "preview");
+      if (tab === "preview") renderPreviewFromForm();
+    }
+
+    function renderProjectsEditor() {
+      const container = document.getElementById("projectsEditor");
+      if (!projectsList.length) {
+        container.innerHTML = `<p style="color:var(--muted); font-size:0.9rem;">No projects yet. Click "+ Add Project" to add one.</p>`;
+        return;
+      }
+      container.innerHTML = projectsList.map((p, i) => `
+        <div class="project-item">
+          <div class="project-item-header">
+            <strong>Project #${i + 1}</strong>
+            <button class="btn btn-sm btn-danger" onclick="removeProjectRow(${i})">Remove</button>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Title</label>
+              <input type="text" value="${(p.title || "").replace(/"/g, '&quot;')}" oninput="projectsList[${i}].title=this.value" placeholder="FinTrack" />
+            </div>
+            <div class="form-group">
+              <label>GitHub / Demo URL</label>
+              <input type="url" value="${(p.link || "").replace(/"/g, '&quot;')}" oninput="projectsList[${i}].link=this.value" placeholder="https://github.com/..." />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Description</label>
+            <textarea rows="2" oninput="projectsList[${i}].desc=this.value" placeholder="Short description...">${p.desc || ""}</textarea>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addProjectRow() {
+      projectsList.push({ title: "", desc: "", link: "" });
+      renderProjectsEditor();
+    }
+
+    function removeProjectRow(i) {
+      projectsList.splice(i, 1);
+      renderProjectsEditor();
+    }
+
+    function getFormData() {
+      return {
+        name: document.getElementById("pName").value.trim(),
+        tagline: document.getElementById("pTagline").value.trim(),
+        college: document.getElementById("pCollege").value.trim(),
+        skills: document.getElementById("pSkills").value.trim(),
+        github: document.getElementById("pGithub").value.trim(),
+        linkedin: document.getElementById("pLinkedin").value.trim(),
+        summary: document.getElementById("pSummary").value.trim(),
+        achievements: document.getElementById("pAchievements").value.trim(),
+        projects: projectsList.filter(p => p.title.trim() !== "")
+      };
+    }
+
+    function populateForm(data) {
+      document.getElementById("pName").value = data.name || "";
+      document.getElementById("pTagline").value = data.tagline || "";
+      document.getElementById("pCollege").value = data.college || "";
+      document.getElementById("pSkills").value = data.skills || "";
+      document.getElementById("pGithub").value = data.github || "";
+      document.getElementById("pLinkedin").value = data.linkedin || "";
+      document.getElementById("pSummary").value = data.summary || "";
+      document.getElementById("pAchievements").value = data.achievements || "";
+      projectsList = Array.isArray(data.projects) ? data.projects : [];
+      renderProjectsEditor();
+    }
+
+    function renderPreview(data) {
+      document.getElementById("vName").textContent = data.name || "Your Name";
+      document.getElementById("vTagline").textContent = data.tagline || "";
+      document.getElementById("vCollege").textContent = data.college || "";
+      document.getElementById("vSummary").textContent = data.summary || "";
+
+      const gh = document.getElementById("vGithub");
+      if (data.github) { gh.href = data.github; gh.classList.remove("hidden"); } else { gh.classList.add("hidden"); }
+
+      const li = document.getElementById("vLinkedin");
+      if (data.linkedin) { li.href = data.linkedin; li.classList.remove("hidden"); } else { li.classList.add("hidden"); }
+
+      const skillsArr = (data.skills || "").split(",").map(s => s.trim()).filter(Boolean);
+      document.getElementById("vSkills").innerHTML = skillsArr.length
+        ? skillsArr.map(s => `<span class="badge">${s}</span>`).join("")
+        : `<p style="color:var(--muted);">No skills added yet.</p>`;
+
+      const projs = Array.isArray(data.projects) ? data.projects : [];
+      document.getElementById("vProjects").innerHTML = projs.length
+        ? projs.map(p => `
+            <div class="project-item">
+              <div class="project-item-header">
+                <strong>${p.title}</strong>
+                ${p.link ? `<a href="${p.link}" target="_blank" rel="noopener" style="color:var(--accent); font-size:0.86rem; font-weight:600;">View &rarr;</a>` : ""}
+              </div>
+              <p style="font-size:0.9rem; color:var(--muted);">${p.desc || ""}</p>
+            </div>
+          `).join("")
+        : `<p style="color:var(--muted);">No projects added yet.</p>`;
+
+      const achArr = (data.achievements || "").split("\n").map(s => s.trim()).filter(Boolean);
+      document.getElementById("vAchievements").innerHTML = achArr.length
+        ? achArr.map(a => `<li style="margin-bottom:6px;">${a}</li>`).join("")
+        : `<li style="color:var(--muted);">No achievements added yet.</li>`;
+    }
+
+    function renderPreviewFromForm() {
+      renderPreview(getFormData());
+    }
+
+    async function saveProfile() {
+      if (!currentUser) return;
+      const btn = document.getElementById("saveBtn");
+      btn.textContent = "Saving...";
+      try {
+        const data = getFormData();
+        data.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
+        await db.collection("profiles").doc(currentUser.uid).set(data, { merge: true });
+        showToast("Profile saved to Firebase!");
+      } catch (err) {
+        alert("Error saving profile: " + err.message);
+      } finally {
+        btn.textContent = "💾 Save to Cloud";
+      }
+    }
+
+    function copyShareLink() {
+      const url = document.getElementById("shareUrlText").textContent;
+      navigator.clipboard.writeText(url).then(() => showToast("Share link copied!"));
+    }
+
+    async function loadPublicProfile(uid) {
+      document.getElementById("authSection").classList.add("hidden");
+      document.getElementById("dashboardSection").classList.add("hidden");
+      document.getElementById("previewSection").classList.remove("hidden");
+      document.getElementById("printBtn").classList.remove("hidden");
+      try {
+        const doc = await db.collection("profiles").doc(uid).get();
+        if (doc.exists) renderPreview(doc.data());
+        else document.getElementById("vName").textContent = "Profile not found";
+      } catch (err) {
+        document.getElementById("vName").textContent = "Error loading profile";
+      }
+    }
+
+    // Boot
+    if (publicUid) {
+      loadPublicProfile(publicUid);
+    } else {
+      auth.onAuthStateChanged(async (user) => {
+        currentUser = user;
+        const loggedIn = !!user;
+        document.getElementById("viewResumeBtn").classList.toggle("hidden", !loggedIn);
+        document.getElementById("editDashBtn").classList.toggle("hidden", !loggedIn);
+        document.getElementById("printBtn").classList.toggle("hidden", !loggedIn);
+        document.getElementById("logoutBtn").classList.toggle("hidden", !loggedIn);
+
+        if (user) {
+          const shareUrl = `${window.location.origin}${window.location.pathname}?uid=${user.uid}`;
+          document.getElementById("shareUrlText").textContent = shareUrl;
+          showTab("dashboard");
+          try {
+            const doc = await db.collection("profiles").doc(user.uid).get();
+            populateForm(doc.exists ? doc.data() : {});
+          } catch (err) {
+            console.error(err);
+          }
+        } else {
+          document.getElementById("authSection").classList.remove("hidden");
+          document.getElementById("dashboardSection").classList.add("hidden");
+          document.getElementById("previewSection").classList.add("hidden");
+        }
+      });
+    }
+  </script>
+</body>
+</html>
